@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpaceStudio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--cream:#F5F0E8;--warm-white:#FAFAF7;--charcoal:#1C1C1A;--mid:#6B6B65;--accent:#C4A882;--accent-dark:#8B7355;--border:#E8E3D8
+}
+html{scroll-behavior:smooth;font-size:16px}
+body{background:var(--warm-white);color:var(--charcoal);font-family:'Jost',sans-serif;cursor:none;overflow-x:hidden}
+.cursor{position:fixed;width:12px;height:12px;background:var(--charcoal);border-radius:50%;pointer-events:none;z-index:9999;transition:transform 0.15s,background 0.2s;mix-blend-mode:difference}
+.cursor-follower{position:fixed;width:40px;height:40px;border:1px solid var(--charcoal);border-radius:50%;pointer-events:none;z-index:9998;transition:transform 0.4s cubic-bezier(0.23,1,0.32,1),opacity 0.3s;opacity:0.4}
+
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;justify-content:space-between;align-items:center;padding:28px 60px;mix-blend-mode:multiply}
+.logo{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;letter-spacing:0.3em;text-transform:uppercase;color:var(--charcoal)}
+.logo span{font-style:italic;font-weight:400}
+nav ul{list-style:none;display:flex;gap:40px}
+nav ul li a{text-decoration:none;color:var(--charcoal);font-size:12px;font-weight:300;letter-spacing:0.2em;text-transform:uppercase;transition:color 0.3s}
+nav ul li a:hover{color:var(--accent-dark)}
+.nav-cta{border:1px solid var(--charcoal);padding:10px 24px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;text-decoration:none;color:var(--charcoal);transition:all 0.3s}
+.nav-cta:hover{background:var(--charcoal);color:var(--warm-white)}
+
+#hero{height:100vh;display:grid;grid-template-columns:1fr 1fr;position:relative;overflow:hidden}
+.hero-left{display:flex;flex-direction:column;justify-content:flex-end;padding:0 60px 80px;z-index:2}
+.hero-tag{font-size:11px;letter-spacing:0.3em;text-transform:uppercase;color:var(--accent-dark);margin-bottom:24px;opacity:0}
+.hero-h1{font-family:'Cormorant Garamond',serif;font-size:clamp(52px,6vw,90px);font-weight:300;line-height:1.0;margin-bottom:32px;opacity:0}
+.hero-h1 em{font-style:italic;display:block;color:var(--accent-dark)}
+.hero-sub{font-size:14px;font-weight:200;line-height:1.8;color:var(--mid);max-width:340px;margin-bottom:48px;opacity:0}
+.hero-btns{display:flex;gap:20px;opacity:0}
+.btn-primary{background:var(--charcoal);color:var(--warm-white);padding:16px 36px;font-size:11px;letter-spacing:0.25em;text-transform:uppercase;font-family:'Jost',sans-serif;border:none;cursor:none;transition:background 0.3s}
+.btn-primary:hover{background:var(--accent-dark)}
+.btn-ghost{background:transparent;color:var(--charcoal);padding:16px 36px;font-size:11px;letter-spacing:0.25em;text-transform:uppercase;font-family:'Jost',sans-serif;border:1px solid var(--charcoal);cursor:none;transition:all 0.3s}
+.btn-ghost:hover{background:var(--charcoal);color:var(--warm-white)}
+.hero-right{position:relative;overflow:hidden}
+#three-canvas{width:100%;height:100%;display:block}
+.hero-scroll{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:12px;z-index:3}
+.hero-scroll span{font-size:10px;letter-spacing:0.3em;text-transform:uppercase;color:var(--mid);writing-mode:vertical-lr}
+.scroll-line{width:1px;height:60px;background:linear-gradient(to bottom,var(--mid),transparent);animation:scrollPulse 2s infinite}
+@keyframes scrollPulse{0%{opacity:0;transform:scaleY(0);transform-origin:top}50%{opacity:1}100%{opacity:0;transform:scaleY(1);transform-origin:top}}
+
+.section-label{font-size:10px;letter-spacing:0.4em;text-transform:uppercase;color:var(--accent-dark);margin-bottom:16px}
+.section-title{font-family:'Cormorant Garamond',serif;font-size:clamp(36px,4vw,56px);font-weight:300;line-height:1.1}
+.section-title em{font-style:italic}
+
+#about{padding:140px 60px;display:grid;grid-template-columns:1fr 1fr;gap:100px;align-items:center}
+.about-stats{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:60px}
+.stat-item{border-top:1px solid var(--border);padding-top:24px}
+.stat-num{font-family:'Cormorant Garamond',serif;font-size:52px;font-weight:300;color:var(--charcoal);line-height:1}
+.stat-label{font-size:12px;letter-spacing:0.2em;text-transform:uppercase;color:var(--mid);margin-top:8px}
+.about-right p{font-size:15px;font-weight:200;line-height:1.9;color:var(--mid);margin-bottom:24px}
+.about-img-wrap{position:relative;margin-top:40px;height:300px;background:var(--cream);overflow:hidden}
+.about-img-wrap img{width:100%;height:100%;object-fit:cover}
+.about-accent{position:absolute;bottom:-20px;right:-20px;width:120px;height:120px;background:var(--accent);opacity:0.3}
+
+#slider-section{padding:100px 60px;background:var(--cream)}
+.slider-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:60px}
+.ba-container{position:relative;height:560px;overflow:hidden;background:var(--charcoal);user-select:none}
+.ba-img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+.ba-after{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden;width:50%}
+.ba-after img{width:100vw;max-width:none}
+.ba-handle{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:3px;background:white;cursor:ew-resize;z-index:10;display:flex;align-items:center;justify-content:center}
+.ba-circle{width:48px;height:48px;background:white;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(0,0,0,0.3);gap:8px}
+.ba-circle::before{content:'◂';font-size:14px;color:var(--charcoal)}
+.ba-circle::after{content:'▸';font-size:14px;color:var(--charcoal)}
+.ba-labels{position:absolute;bottom:30px;display:flex;justify-content:space-between;width:100%;padding:0 30px;z-index:5}
+.ba-label{background:rgba(255,255,255,0.9);padding:8px 20px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--charcoal)}
+
+#portfolio{padding:100px 60px}
+.portfolio-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:60px}
+.portfolio-filter{display:flex;gap:24px}
+.filter-btn{background:none;border:none;font-family:'Jost',sans-serif;font-size:12px;letter-spacing:0.2em;text-transform:uppercase;color:var(--mid);cursor:none;padding:8px 0;border-bottom:1px solid transparent;transition:all 0.3s}
+.filter-btn.active,.filter-btn:hover{color:var(--charcoal);border-bottom-color:var(--charcoal)}
+.portfolio-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.portfolio-item{position:relative;overflow:hidden;aspect-ratio:4/5;cursor:none;background:var(--cream)}
+.portfolio-item img{width:100%;height:100%;object-fit:cover;transition:transform 0.7s cubic-bezier(0.23,1,0.32,1)}
+.portfolio-item:hover img{transform:scale(1.08)}
+.portfolio-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(28,28,26,0.85) 0%,transparent 60%);opacity:0;transition:opacity 0.4s;display:flex;flex-direction:column;justify-content:flex-end;padding:30px}
+.portfolio-item:hover .portfolio-overlay{opacity:1}
+.portfolio-item:nth-child(1),.portfolio-item:nth-child(4){aspect-ratio:4/6}
+.portfolio-item:nth-child(2){aspect-ratio:4/3}
+.p-title{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:300;color:white;line-height:1.2}
+.p-cat{font-size:11px;letter-spacing:0.3em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.p-view{display:inline-block;margin-top:12px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:white;border-bottom:1px solid rgba(255,255,255,0.4);padding-bottom:4px}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(28,28,26,0.92);z-index:200;display:none;align-items:center;justify-content:center;padding:40px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--warm-white);max-width:900px;width:100%;display:grid;grid-template-columns:1fr 1fr;max-height:90vh;overflow:hidden}
+.modal-img{background:var(--cream);height:100%;min-height:400px;object-fit:cover;width:100%}
+.modal-body{padding:60px 48px;overflow-y:auto;display:flex;flex-direction:column;justify-content:center}
+.modal-close{position:absolute;top:40px;right:40px;background:none;border:none;color:white;font-size:28px;cursor:none;line-height:1}
+.modal-tag{font-size:10px;letter-spacing:0.3em;text-transform:uppercase;color:var(--accent-dark);margin-bottom:20px}
+.modal-title{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:300;line-height:1.2;margin-bottom:20px}
+.modal-desc{font-size:14px;font-weight:200;line-height:1.9;color:var(--mid)}
+.modal-meta{margin-top:32px;display:grid;grid-template-columns:1fr 1fr;gap:20px;border-top:1px solid var(--border);padding-top:28px}
+.meta-item .meta-label{font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:var(--mid);margin-bottom:6px}
+.meta-item .meta-val{font-size:15px;font-weight:300}
+
+#services{padding:100px 0;background:var(--charcoal)}
+.services-header{padding:0 60px;margin-bottom:80px;display:flex;justify-content:space-between;align-items:flex-end}
+.services-header .section-title{color:white}
+.services-header .section-label{color:var(--accent)}
+.services-header p{font-size:14px;font-weight:200;color:rgba(255,255,255,0.5);max-width:320px;line-height:1.8}
+.services-list{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid rgba(255,255,255,0.1)}
+.service-card{padding:60px;border-right:1px solid rgba(255,255,255,0.1);position:relative;overflow:hidden;transition:background 0.4s}
+.service-card:last-child{border-right:none}
+.service-card:hover{background:rgba(255,255,255,0.04)}
+.service-num{font-family:'Cormorant Garamond',serif;font-size:80px;font-weight:300;color:rgba(255,255,255,0.06);position:absolute;top:20px;right:30px;line-height:1}
+.service-icon{width:48px;height:48px;border:1px solid rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;margin-bottom:32px;font-size:20px}
+.service-title{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:white;margin-bottom:16px}
+.service-desc{font-size:13px;font-weight:200;line-height:1.9;color:rgba(255,255,255,0.5);margin-bottom:32px}
+.service-link{font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent);border-bottom:1px solid rgba(196,168,130,0.3);padding-bottom:4px;display:inline-block;cursor:none}
+
+#testimonials{padding:120px 60px;background:var(--cream)}
+.testi-header{text-align:center;margin-bottom:80px}
+.testi-track{display:flex;gap:30px;overflow:hidden}
+.testi-card{min-width:calc(50% - 15px);background:var(--warm-white);padding:60px;flex-shrink:0;transition:transform 0.5s cubic-bezier(0.23,1,0.32,1)}
+.quote-mark{font-family:'Cormorant Garamond',serif;font-size:80px;line-height:0.5;color:var(--accent);margin-bottom:24px}
+.testi-text{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;line-height:1.6;color:var(--charcoal);font-style:italic;margin-bottom:40px}
+.testi-author{display:flex;align-items:center;gap:20px;border-top:1px solid var(--border);padding-top:28px}
+.testi-avatar{width:52px;height:52px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:20px;color:white;font-weight:300}
+.testi-name{font-size:14px;font-weight:400}
+.testi-role{font-size:12px;color:var(--mid);letter-spacing:0.1em}
+.testi-nav{display:flex;justify-content:center;gap:16px;margin-top:48px}
+.testi-dot{width:6px;height:6px;border-radius:50%;background:var(--border);border:none;cursor:none;transition:all 0.3s}
+.testi-dot.active{background:var(--charcoal);width:24px;border-radius:3px}
+
+#contact{padding:120px 60px;display:grid;grid-template-columns:1fr 1fr;gap:100px;align-items:start}
+.contact-left .section-title{margin-bottom:24px}
+.contact-left p{font-size:14px;font-weight:200;color:var(--mid);line-height:1.9;margin-bottom:48px}
+.contact-details{display:flex;flex-direction:column;gap:20px}
+.contact-detail{display:flex;gap:20px;align-items:flex-start;border-top:1px solid var(--border);padding-top:20px}
+.cd-label{font-size:10px;letter-spacing:0.3em;text-transform:uppercase;color:var(--mid);min-width:80px;padding-top:2px}
+.cd-val{font-size:14px;font-weight:300}
+.form-group{margin-bottom:28px}
+.form-group label{display:block;font-size:10px;letter-spacing:0.3em;text-transform:uppercase;color:var(--mid);margin-bottom:12px}
+.form-group input,.form-group textarea,.form-group select{width:100%;background:transparent;border:none;border-bottom:1px solid var(--border);padding:12px 0;font-family:'Jost',sans-serif;font-size:14px;font-weight:200;color:var(--charcoal);outline:none;transition:border-color 0.3s}
+.form-group input:focus,.form-group textarea:focus,.form-group select:focus{border-bottom-color:var(--charcoal)}
+.form-group textarea{resize:none;height:100px}
+.form-group select{cursor:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B6B65' stroke-width='1' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 0 center}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.submit-btn{background:var(--charcoal);color:white;border:none;padding:18px 48px;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:0.3em;text-transform:uppercase;cursor:none;margin-top:16px;transition:background 0.3s;width:100%}
+.submit-btn:hover{background:var(--accent-dark)}
+
+footer{background:var(--charcoal);padding:60px;display:flex;justify-content:space-between;align-items:center}
+.footer-logo{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:300;letter-spacing:0.3em;text-transform:uppercase;color:white}
+.footer-logo span{font-style:italic}
+footer p{font-size:12px;color:rgba(255,255,255,0.3);letter-spacing:0.1em}
+.footer-links{display:flex;gap:32px}
+.footer-links a{font-size:11px;letter-spacing:0.15em;text-transform:uppercase;color:rgba(255,255,255,0.4);text-decoration:none;transition:color 0.3s}
+.footer-links a:hover{color:var(--accent)}
+
+.reveal{opacity:0;transform:translateY(40px);transition:opacity 0.9s cubic-bezier(0.23,1,0.32,1),transform 0.9s cubic-bezier(0.23,1,0.32,1)}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.reveal-delay-1{transition-delay:0.1s}
+.reveal-delay-2{transition-delay:0.2s}
+.reveal-delay-3{transition-delay:0.3s}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-follower" id="cursor-follower"></div>
+
+<nav>
+  <div class="logo">Space<span>Studio</span></div>
+  <ul>
+    <li><a href="#about">Studio</a></li>
+    <li><a href="#portfolio">Work</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <a href="#contact" class="nav-cta">Start a Project</a>
+</nav>
+
+<section id="hero">
+  <div class="hero-left">
+    <p class="hero-tag">Award-winning Interior Design</p>
+    <h1 class="hero-h1">Design that<em>transforms</em>spaces</h1>
+    <p class="hero-sub">We craft immersive interiors that tell your story — blending architectural precision with artistic soul.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="document.getElementById('portfolio').scrollIntoView({behavior:'smooth'})">View Portfolio</button>
+      <button class="btn-ghost" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Get a Quote</button>
+    </div>
+  </div>
+  <div class="hero-right">
+    <canvas id="three-canvas"></canvas>
+  </div>
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<section id="about">
+  <div class="about-left">
+    <p class="section-label reveal">About the Studio</p>
+    <h2 class="section-title reveal reveal-delay-1">Where vision <em>meets</em> reality</h2>
+    <div class="about-stats">
+      <div class="stat-item reveal reveal-delay-1">
+        <div class="stat-num">12<span style="color:var(--accent)">+</span></div>
+        <div class="stat-label">Years of Excellence</div>
+      </div>
+      <div class="stat-item reveal reveal-delay-2">
+        <div class="stat-num">380</div>
+        <div class="stat-label">Projects Completed</div>
+      </div>
+      <div class="stat-item reveal reveal-delay-2">
+        <div class="stat-num">94<span style="font-size:0.5em">%</span></div>
+        <div class="stat-label">Client Retention</div>
+      </div>
+      <div class="stat-item reveal reveal-delay-3">
+        <div class="stat-num">18</div>
+        <div class="stat-label">Industry Awards</div>
+      </div>
+    </div>
+  </div>
+  <div class="about-right">
+    <p class="reveal">SpaceStudio was born from a belief that every interior holds untapped potential — a hidden story waiting to be told through light, material, and proportion.</p>
+    <p class="reveal reveal-delay-1">Our multidisciplinary team of architects, designers, and artisans approaches each project as a unique composition. We don't apply formulas. We listen, we observe, and we create environments that resonate.</p>
+    <p class="reveal reveal-delay-2">From intimate residential sanctuaries to landmark commercial spaces, our work spans scales but shares a singular commitment: spaces that feel inevitable — as though they could never have been any other way.</p>
+    <div class="about-img-wrap reveal reveal-delay-3">
+      <div style="width:100%;height:100%;background:linear-gradient(135deg,#E8D9C5 0%,#C4A882 50%,#8B7355 100%);display:flex;align-items:center;justify-content:center">
+        <span style="font-family:'Cormorant Garamond',serif;font-size:48px;font-weight:300;color:rgba(255,255,255,0.4);font-style:italic">Atelier</span>
+      </div>
+      <div class="about-accent"></div>
+    </div>
+  </div>
+</section>
+
+<section id="slider-section">
+  <div class="slider-header">
+    <div>
+      <p class="section-label reveal">Before & After</p>
+      <h2 class="section-title reveal reveal-delay-1">The <em>transformation</em></h2>
+    </div>
+    <p style="font-size:14px;font-weight:200;color:var(--mid);max-width:280px;line-height:1.8" class="reveal reveal-delay-2">Drag the handle to reveal the dramatic difference our studio makes.</p>
+  </div>
+  <div class="ba-container" id="baContainer">
+    <div class="ba-img" id="baBeforeImg" style="background:linear-gradient(135deg,#8B7355 0%,#6B5B45 30%,#4A3728 60%,#2C2018 100%);display:flex;align-items:center;justify-content:center">
+      <span style="font-family:'Cormorant Garamond',serif;font-size:36px;color:rgba(255,255,255,0.15);font-style:italic;letter-spacing:0.2em">Before</span>
+    </div>
+    <div class="ba-after" id="baAfter">
+      <div style="width:100%;height:560px;background:linear-gradient(135deg,#F5F0E8 0%,#E8D9C5 30%,#C4A882 60%,#A08060 100%);display:flex;align-items:center;justify-content:center">
+        <span style="font-family:'Cormorant Garamond',serif;font-size:36px;color:rgba(28,28,26,0.2);font-style:italic;letter-spacing:0.2em">After</span>
+      </div>
+    </div>
+    <div class="ba-handle" id="baHandle"><div class="ba-circle"></div></div>
+    <div class="ba-labels">
+      <span class="ba-label">Before</span>
+      <span class="ba-label">After</span>
+    </div>
+  </div>
+</section>
+
+<section id="portfolio">
+  <div class="portfolio-header">
+    <div>
+      <p class="section-label reveal">Selected Work</p>
+      <h2 class="section-title reveal reveal-delay-1">Portfolio</h2>
+    </div>
+    <div class="portfolio-filter reveal reveal-delay-2">
+      <button class="filter-btn active">All</button>
+      <button class="filter-btn">Residential</button>
+      <button class="filter-btn">Commercial</button>
+      <button class="filter-btn">Renovation</button>
+    </div>
+  </div>
+  <div class="portfolio-grid" id="portfolioGrid">
+    <div class="portfolio-item reveal" onclick="openModal(0)" style="background:linear-gradient(160deg,#2C2018,#6B5B45)">
+      <div class="portfolio-overlay">
+        <span class="p-cat">Residential</span>
+        <h3 class="p-title">The Meridian Penthouse</h3>
+        <span class="p-view">View Project →</span>
+      </div>
+    </div>
+    <div class="portfolio-item reveal reveal-delay-1" onclick="openModal(1)" style="background:linear-gradient(160deg,#F5F0E8,#C4A882)">
+      <div class="portfolio-overlay">
+        <span class="p-cat">Commercial</span>
+        <h3 class="p-title">Aurum Hotel Lobby</h3>
+        <span class="p-view">View Project →</span>
+      </div>
+    </div>
+    <div class="portfolio-item reveal reveal-delay-2" onclick="openModal(2)" style="background:linear-gradient(160deg,#1C1C1A,#4A3728)">
+      <div class="portfolio-overlay">
+        <span class="p-cat">Renovation</span>
+        <h3 class="p-title">Casa Verde Revival</h3>
+        <span class="p-view">View Project →</span>
+      </div>
+    </div>
+    <div class="portfolio-item reveal reveal-delay-1" onclick="openModal(3)" style="background:linear-gradient(160deg,#E8D9C5,#8B7355)">
+      <div class="portfolio-overlay">
+        <span class="p-cat">Residential</span>
+        <h3 class="p-title">Lakeside Sanctuary</h3>
+        <span class="p-view">View Project →</span>
+      </div>
+    </div>
+    <div class="portfolio-item reveal reveal-delay-2" onclick="openModal(4)" style="background:linear-gradient(160deg,#6B6B65,#2C2C2A)">
+      <div class="portfolio-overlay">
+        <span class="p-cat">Commercial</span>
+        <h3 class="p-title">The Keller HQ</h3>
+        <span class="p-view">View Project →</span>
+      </div>
+    </div>
+    <div class="portfolio-item reveal reveal-delay-3" onclick="openModal(5)" style="background:linear-gradient(160deg,#C4A882,#4A3728)">
+      <div class="portfolio-overlay">
+        <span class="p-cat">Renovation</span>
+        <h3 class="p-title">Belle Époque Apartment</h3>
+        <span class="p-view">View Project →</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div id="modal-img-wrap" style="display:flex;align-items:center;justify-content:center">
+      <span id="modal-bg-text" style="font-family:'Cormorant Garamond',serif;font-size:48px;font-weight:300;font-style:italic;opacity:0.2"></span>
+    </div>
+    <div class="modal-body">
+      <p class="modal-tag" id="modal-cat"></p>
+      <h2 class="modal-title" id="modal-title"></h2>
+      <p class="modal-desc" id="modal-desc"></p>
+      <div class="modal-meta">
+        <div class="meta-item"><div class="meta-label">Location</div><div class="meta-val" id="modal-loc"></div></div>
+        <div class="meta-item"><div class="meta-label">Year</div><div class="meta-val" id="modal-year"></div></div>
+        <div class="meta-item"><div class="meta-label">Area</div><div class="meta-val" id="modal-area"></div></div>
+        <div class="meta-item"><div class="meta-label">Scope</div><div class="meta-val" id="modal-scope"></div></div>
+      </div>
+    </div>
+  </div>
+  <button class="modal-close" onclick="closeModal()">×</button>
+</div>
+
+<section id="services">
+  <div class="services-header">
+    <div>
+      <p class="section-label reveal" style="color:var(--accent)">What We Do</p>
+      <h2 class="section-title reveal reveal-delay-1" style="color:white">Our <em>services</em></h2>
+    </div>
+    <p class="reveal reveal-delay-2">Full-spectrum design services, from concept to completion — tailored to your vision.</p>
+  </div>
+  <div class="services-list">
+    <div class="service-card">
+      <div class="service-num">01</div>
+      <div class="service-icon">🏠</div>
+      <h3 class="service-title">Residential Design</h3>
+      <p class="service-desc">Bespoke interiors for homes that reflect who you are. From single rooms to complete residences, we design spaces that breathe life into everyday living.</p>
+      <span class="service-link">Learn More →</span>
+    </div>
+    <div class="service-card">
+      <div class="service-num">02</div>
+      <div class="service-icon">🏢</div>
+      <h3 class="service-title">Commercial Spaces</h3>
+      <p class="service-desc">Environments that elevate your brand and inspire your people. Offices, hospitality venues, retail experiences — we design for performance and presence.</p>
+      <span class="service-link">Learn More →</span>
+    </div>
+    <div class="service-card">
+      <div class="service-num">03</div>
+      <div class="service-icon">✦</div>
+      <h3 class="service-title">Renovation & Restoration</h3>
+      <p class="service-desc">Breathing new life into existing spaces while honoring their history. We transform with intention — updating what needs updating, preserving what must endure.</p>
+      <span class="service-link">Learn More →</span>
+    </div>
+  </div>
+</section>
+
+<section id="testimonials">
+  <div class="testi-header reveal">
+    <p class="section-label" style="text-align:center;margin-bottom:16px">Client Stories</p>
+    <h2 class="section-title">What our clients <em>say</em></h2>
+  </div>
+  <div class="testi-track" id="testiTrack">
+    <div class="testi-card">
+      <div class="quote-mark">"</div>
+      <p class="testi-text">SpaceStudio didn't just redesign our home — they redesigned how we live in it. Every corner now feels like a deliberate act of beauty.</p>
+      <div class="testi-author">
+        <div class="testi-avatar">AN</div>
+        <div><div class="testi-name">Alexandra Novak</div><div class="testi-role">Homeowner, Kensington</div></div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <div class="quote-mark">"</div>
+      <p class="testi-text">Our hotel lobby went from forgettable to unforgettable. Bookings climbed 40% in the quarter after the redesign. The ROI on great design is real.</p>
+      <div class="testi-author">
+        <div class="testi-avatar">MR</div>
+        <div><div class="testi-name">Marcus Reynolds</div><div class="testi-role">Director, Aurum Hotels</div></div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <div class="quote-mark">"</div>
+      <p class="testi-text">The team listened to us on a level no other studio had. They understood not just what we wanted to see, but how we wanted to feel.</p>
+      <div class="testi-author">
+        <div class="testi-avatar">SC</div>
+        <div><div class="testi-name">Sophia Chen</div><div class="testi-role">Co-founder, The Keller</div></div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <div class="quote-mark">"</div>
+      <p class="testi-text">Working with SpaceStudio was one of the most creatively rewarding experiences we've had as a family. The result is beyond what we imagined possible.</p>
+      <div class="testi-author">
+        <div class="testi-avatar">JW</div>
+        <div><div class="testi-name">James & Elise Wong</div><div class="testi-role">Homeowners, Lakeside Sanctuary</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="testi-nav" id="testiNav">
+    <button class="testi-dot active" onclick="goToSlide(0)"></button>
+    <button class="testi-dot" onclick="goToSlide(1)"></button>
+    <button class="testi-dot" onclick="goToSlide(2)"></button>
+    <button class="testi-dot" onclick="goToSlide(3)"></button>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="contact-left">
+    <p class="section-label reveal">Get In Touch</p>
+    <h2 class="section-title reveal reveal-delay-1">Begin your <em>transformation</em></h2>
+    <p class="reveal reveal-delay-2">Every great space starts with a conversation. Tell us about your project and let's explore what's possible together.</p>
+    <div class="contact-details">
+      <div class="contact-detail reveal reveal-delay-2">
+        <span class="cd-label">Studio</span>
+        <span class="cd-val">12 Belgravia Mews, London SW1X 7HT</span>
+      </div>
+      <div class="contact-detail reveal reveal-delay-3">
+        <span class="cd-label">Email</span>
+        <span class="cd-val">hello@spacestudio.co</span>
+      </div>
+      <div class="contact-detail reveal reveal-delay-3">
+        <span class="cd-label">Phone</span>
+        <span class="cd-val">+44 20 7946 0958</span>
+      </div>
+    </div>
+  </div>
+  <div class="contact-right reveal reveal-delay-2">
+    <div class="form-row">
+      <div class="form-group">
+        <label>First Name</label>
+        <input type="text" placeholder="Alexandra">
+      </div>
+      <div class="form-group">
+        <label>Last Name</label>
+        <input type="text" placeholder="Novak">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" placeholder="hello@youremail.com">
+    </div>
+    <div class="form-group">
+      <label>Project Type</label>
+      <select>
+        <option value="">Select a service</option>
+        <option>Residential Design</option>
+        <option>Commercial Spaces</option>
+        <option>Renovation & Restoration</option>
+        <option>Consultation Only</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Tell Us About Your Project</label>
+      <textarea placeholder="Describe your space, goals, timeline, and any inspiration you have in mind..."></textarea>
+    </div>
+    <button class="submit-btn">Send Inquiry</button>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">Space<span>Studio</span></div>
+  <p>© 2024 SpaceStudio. All rights reserved.</p>
+  <div class="footer-links">
+    <a href="#">Instagram</a>
+    <a href="#">Pinterest</a>
+    <a href="#">LinkedIn</a>
+    <a href="#">Houzz</a>
+  </div>
+</footer>
+
+<script>
+const cursor = document.getElementById('cursor');
+const follower = document.getElementById('cursor-follower');
+let mx=0,my=0,fx=0,fy=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  cursor.style.left=mx-6+'px';
+  cursor.style.top=my-6+'px';
+});
+function animFollower(){
+  fx+=(mx-fx)*0.12;fy+=(my-fy)*0.12;
+  follower.style.left=fx-20+'px';
+  follower.style.top=fy-20+'px';
+  requestAnimationFrame(animFollower);
+}
+animFollower();
+document.querySelectorAll('button,a,.portfolio-item,.service-link,.ba-handle').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cursor.style.transform='scale(2)';follower.style.transform='scale(1.5)';});
+  el.addEventListener('mouseleave',()=>{cursor.style.transform='scale(1)';follower.style.transform='scale(1)';});
+});
+
+const canvas = document.getElementById('three-canvas');
+const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+const hero = document.getElementById('hero');
+renderer.setSize(canvas.parentElement.offsetWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.2;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xF5F0E8);
+scene.fog = new THREE.Fog(0xF5F0E8,15,30);
+
+const camera = new THREE.PerspectiveCamera(50, canvas.parentElement.offsetWidth/window.innerHeight, 0.1, 100);
+camera.position.set(5,3,8);
+camera.lookAt(0,0,0);
+
+const ambientLight = new THREE.AmbientLight(0xFFF5E6, 0.6);
+scene.add(ambientLight);
+
+const mainLight = new THREE.DirectionalLight(0xFFE8CC, 2.0);
+mainLight.position.set(5,10,5);
+mainLight.castShadow=true;
+mainLight.shadow.mapSize.set(1024,1024);
+mainLight.shadow.camera.far=30;
+scene.add(mainLight);
+
+const fillLight = new THREE.PointLight(0xC4A882, 1.5, 15);
+fillLight.position.set(-3,4,-2);
+scene.add(fillLight);
+
+const accentLight = new THREE.PointLight(0xFFD4A0, 2, 8);
+accentLight.position.set(3,2,3);
+scene.add(accentLight);
+
+function mat(color,rough=0.7,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});}
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(14,14),mat(0xE8D9C5,0.3,0.1));
+floor.rotation.x=-Math.PI/2;floor.position.y=-1.5;floor.receiveShadow=true;
+scene.add(floor);
+
+const wallB = new THREE.Mesh(new THREE.PlaneGeometry(14,8),mat(0xFAF7F2,0.9));
+wallB.position.z=-4;wallB.position.y=1.5;scene.add(wallB);
+const wallL = new THREE.Mesh(new THREE.PlaneGeometry(14,8),mat(0xF2EDE5,0.9));
+wallL.rotation.y=Math.PI/2;wallL.position.x=-5;wallL.position.y=1.5;scene.add(wallL);
+
+function box(w,h,d,color,rough,metal){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,rough,metal));m.castShadow=true;m.receiveShadow=true;return m;}
+
+const sofa=new THREE.Group();
+const sofaBase=box(3.5,0.5,1.2,0x5B4A3A,0.8);sofaBase.position.y=-1.25;sofa.add(sofaBase);
+const sofaBack=box(3.5,0.8,0.2,0x5B4A3A,0.8);sofaBack.position.set(0,-0.75,-0.5);sofa.add(sofaBack);
+const cushion1=box(1.5,0.3,1.0,0xC4A882,0.6);cushion1.position.set(-0.9,-0.8,0);sofa.add(cushion1);
+const cushion2=box(1.5,0.3,1.0,0xBB9E7A,0.6);cushion2.position.set(0.9,-0.8,0);sofa.add(cushion2);
+const armL=box(0.2,0.6,1.2,0x5B4A3A,0.8);armL.position.set(-1.85,-0.95,0);sofa.add(armL);
+const armR=box(0.2,0.6,1.2,0x5B4A3A,0.8);armR.position.set(1.85,-0.95,0);sofa.add(armR);
+sofa.position.set(-0.5,-0.05,-2);scene.add(sofa);
+
+const table=new THREE.Group();
+const tTop=box(1.2,0.08,0.7,0x8B7355,0.4,0.1);tTop.position.y=-0.86;table.add(tTop);
+const legs=[[-0.5,-1.35,-0.3],[0.5,-1.35,-0.3],[-0.5,-1.35,0.3],[0.5,-1.35,0.3]];
+legs.forEach(([x,y,z])=>{const l=box(0.05,1.0,0.05,0x6B5B45,0.5);l.position.set(x,y,z);table.add(l);});
+table.position.set(-0.5,0.5,0.5);scene.add(table);
+
+const shelf=new THREE.Group();
+const shelfBase=box(2,0.06,0.3,0x8B7355,0.5,0.05);shelfBase.position.y=0;shelf.add(shelfBase);
+const book1=box(0.1,0.35,0.22,0x8B3A3A,0.9);book1.position.set(-0.7,0.2,0);shelf.add(book1);
+const book2=box(0.08,0.4,0.22,0x3A5B8B,0.9);book2.position.set(-0.55,0.23,0);shelf.add(book2);
+const book3=box(0.12,0.32,0.22,0x3A8B5B,0.9);book3.position.set(-0.43,0.19,0);shelf.add(book3);
+const vase=box(0.12,0.3,0.12,0xC4A882,0.3,0.2);vase.position.set(0.6,0.2,0);shelf.add(vase);
+shelf.position.set(-4.1,1,-1);shelf.rotation.y=Math.PI/2;scene.add(shelf);
+
+const plant=new THREE.Group();
+const pot=box(0.25,0.3,0.25,0x8B7355,0.7);pot.position.y=-1.35;plant.add(pot);
+const leaf1=box(0.08,0.5,0.04,0x3D5A2F,0.8);leaf1.position.set(0.15,-1.0,0);leaf1.rotation.z=0.4;plant.add(leaf1);
+const leaf2=box(0.08,0.6,0.04,0x4A6B39,0.8);leaf2.position.set(-0.12,-0.9,0.05);leaf2.rotation.z=-0.3;plant.add(leaf2);
+const leaf3=box(0.06,0.45,0.04,0x3D5A2F,0.8);leaf3.position.set(0.05,-0.95,-0.1);leaf3.rotation.z=0.15;plant.add(leaf3);
+plant.position.set(2.5,0,-3.5);scene.add(plant);
+
+const lamp=new THREE.Group();
+const pole=box(0.04,1.8,0.04,0x2C2C2A,0.3,0.8);pole.position.y=-0.6;lamp.add(pole);
+const shade=box(0.5,0.3,0.5,0xF5F0E8,0.8);shade.position.y=0.35;lamp.add(shade);
+lamp.position.set(2,0.5,-3);scene.add(lamp);
+const lampLight=new THREE.PointLight(0xFFE0A0,1.5,4);lampLight.position.set(2,1,-3);scene.add(lampLight);
+
+const rug=new THREE.Mesh(new THREE.PlaneGeometry(4,2.5),mat(0xD4C4A8,0.9));
+rug.rotation.x=-Math.PI/2;rug.position.set(-0.5,-1.49,0);scene.add(rug);
+
+const art=new THREE.Group();
+const frame=box(1.8,1.2,0.05,0x8B7355,0.4,0.1);art.add(frame);
+const canvas3d=box(1.6,1.0,0.02,0xE8D0A8,0.9);canvas3d.position.z=0.04;art.add(canvas3d);
+const stroke=box(0.8,0.02,0.01,0xC4A882,0.9);stroke.position.set(0,0.1,0.06);art.add(stroke);
+art.position.set(-1,1.2,-3.85);scene.add(art);
+
+let isDragging=false,lastX=0,lastY=0,rotY=0,rotX=0;
+const heroRight=document.querySelector('.hero-right');
+heroRight.addEventListener('mousedown',e=>{isDragging=true;lastX=e.clientX;lastY=e.clientY;});
+document.addEventListener('mouseup',()=>isDragging=false);
+document.addEventListener('mousemove',e=>{
+  if(!isDragging)return;
+  const dx=e.clientX-lastX,dy=e.clientY-lastY;
+  rotY+=dx*0.005;rotX+=dy*0.003;
+  rotX=Math.max(-0.4,Math.min(0.4,rotX));
+  lastX=e.clientX;lastY=e.clientY;
+});
+
+let time=0;
+function animate(){
+  requestAnimationFrame(animate);
+  time+=0.008;
+  const targetX=5*Math.cos(rotY)*Math.cos(rotX)+3*Math.sin(time*0.2);
+  const targetY=3+5*Math.sin(rotX);
+  const targetZ=8*Math.cos(rotY)*Math.cos(rotX);
+  camera.position.x+=(targetX-camera.position.x)*0.06;
+  camera.position.y+=(targetY-camera.position.y)*0.06;
+  camera.position.z+=(targetZ-camera.position.z)*0.06;
+  camera.lookAt(0,0,0);
+  fillLight.intensity=1.0+0.5*Math.sin(time);
+  lampLight.intensity=1.2+0.3*Math.sin(time*1.7);
+  renderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+  const w=canvas.parentElement.offsetWidth,h=window.innerHeight;
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+  renderer.setSize(w,h);
+});
+
+const baHandle=document.getElementById('baHandle');
+const baAfter=document.getElementById('baAfter');
+const baContainer=document.getElementById('baContainer');
+let isDragBA=false;
+baHandle.addEventListener('mousedown',e=>{isDragBA=true;e.preventDefault();});
+document.addEventListener('mouseup',()=>isDragBA=false);
+document.addEventListener('mousemove',e=>{
+  if(!isDragBA)return;
+  const rect=baContainer.getBoundingClientRect();
+  let pct=(e.clientX-rect.left)/rect.width;
+  pct=Math.max(0.05,Math.min(0.95,pct));
+  baAfter.style.width=pct*100+'%';
+  baHandle.style.left=pct*100+'%';
+});
+
+const projects=[
+  {cat:'Residential',title:'The Meridian Penthouse',desc:'A full-floor sky residence in central London transformed from a generic shell into a bespoke sanctuary. Natural stone, bespoke millwork and curated lighting create a residence that feels both grand and intimate.',loc:'London, UK',year:'2023',area:'4,200 sq ft',scope:'Full Interior Design'},
+  {cat:'Commercial',title:'Aurum Hotel Lobby',desc:'The arrival experience for this boutique hotel was reimagined as a narrative journey. Guests now enter a world of warm metal, honey-toned marble and layered textiles that tells the story of the building\'s 1920s heritage.',loc:'Paris, France',year:'2023',area:'8,500 sq ft',scope:'Hospitality Design'},
+  {cat:'Renovation',title:'Casa Verde Revival',desc:'A listed Victorian townhouse restored with surgical precision. The original features — cornices, hearths, staircase — were painstakingly revived, while new additions speak a contemporary language without contradiction.',loc:'Dublin, Ireland',year:'2022',area:'3,100 sq ft',scope:'Renovation & Restoration'},
+  {cat:'Residential',title:'Lakeside Sanctuary',desc:'Built around the rhythm of the natural landscape, this lakeside residence dissolves the boundary between inside and out. Every room frames a different view; every material echoes the palette of its setting.',loc:'Lake District, UK',year:'2024',area:'5,600 sq ft',scope:'Full Interior Design'},
+  {cat:'Commercial',title:'The Keller HQ',desc:'A creative agency\'s headquarters designed to inspire the people who work within it. Flexible, zoned and layered — the space shifts from collaborative studio to client presentation venue with effortless fluidity.',loc:'Amsterdam, Netherlands',year:'2023',area:'12,000 sq ft',scope:'Workplace Design'},
+  {cat:'Renovation',title:'Belle Époque Apartment',desc:'A grand Haussmann apartment on the Rive Gauche brought into the 21st century without losing its soul. The result is a conversation between eras — ornate mouldings alongside bespoke contemporary furniture.',loc:'Paris, France',year:'2024',area:'2,800 sq ft',scope:'Renovation & Restoration'}
+];
+
+const modal=document.getElementById('modal');
+const modalColors=['linear-gradient(135deg,#2C2018,#6B5B45)','linear-gradient(135deg,#F5F0E8,#C4A882)','linear-gradient(135deg,#1C1C1A,#4A3728)','linear-gradient(135deg,#E8D9C5,#8B7355)','linear-gradient(135deg,#6B6B65,#2C2C2A)','linear-gradient(135deg,#C4A882,#4A3728)'];
+const textColors=['rgba(255,255,255,0.15)','rgba(28,28,26,0.15)','rgba(255,255,255,0.15)','rgba(28,28,26,0.15)','rgba(255,255,255,0.15)','rgba(255,255,255,0.15)'];
+
+function openModal(i){
+  const p=projects[i];
+  document.getElementById('modal-cat').textContent=p.cat;
+  document.getElementById('modal-title').textContent=p.title;
+  document.getElementById('modal-desc').textContent=p.desc;
+  document.getElementById('modal-loc').textContent=p.loc;
+  document.getElementById('modal-year').textContent=p.year;
+  document.getElementById('modal-area').textContent=p.area;
+  document.getElementById('modal-scope').textContent=p.scope;
+  const imgWrap=document.getElementById('modal-img-wrap');
+  imgWrap.style.background=modalColors[i];
+  document.getElementById('modal-bg-text').style.color=textColors[i];
+  document.getElementById('modal-bg-text').textContent=p.cat;
+  modal.classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeModal(){modal.classList.remove('open');document.body.style.overflow='';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+let currentSlide=0;
+function goToSlide(i){
+  currentSlide=i;
+  const track=document.getElementById('testiTrack');
+  const cardW=track.children[0].offsetWidth+30;
+  track.style.transform=`translateX(-${i*cardW}px)`;
+  track.style.transition='transform 0.6s cubic-bezier(0.23,1,0.32,1)';
+  document.querySelectorAll('.testi-dot').forEach((d,idx)=>{d.classList.toggle('active',idx===i);});
+}
+setInterval(()=>{goToSlide((currentSlide+1)%4);},5000);
+
+const reveals=document.querySelectorAll('.reveal');
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});
+},{threshold:0.15});
+reveals.forEach(r=>observer.observe(r));
+
+setTimeout(()=>{
+  gsap.to('.hero-tag',{opacity:1,y:0,duration:1,ease:'power2.out'});
+  gsap.to('.hero-h1',{opacity:1,y:0,duration:1.2,delay:0.2,ease:'power2.out'});
+  gsap.to('.hero-sub',{opacity:1,y:0,duration:1,delay:0.5,ease:'power2.out'});
+  gsap.to('.hero-btns',{opacity:1,y:0,duration:1,delay:0.7,ease:'power2.out'});
+},300);
+</script>
+</body>
+</html>
